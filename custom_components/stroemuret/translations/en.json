@@ -27,15 +27,9 @@
           "level": {
             "name": "Level",
             "state": {
-              "green": {
-                "name": "Cheap"
-              },
-              "yellow": {
-                "name": "Average"
-              },
-              "red": {
-                "name": "Expensive"
-              }
+              "green": "Cheap",
+              "yellow": "Average",
+              "red": "Expensive"
             }
           },
           "fees": {

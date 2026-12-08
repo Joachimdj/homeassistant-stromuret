@@ -168,3 +168,7 @@ Python-koden: `docker restart stroemuret-ha`. Efter ændringer i kortet: genindl
 **Skærmbillederne** i `docs/` tages fra testinstansen med `python3 dev/screenshots.py` (kræver Chrome og Python-pakken
 websockets). Scriptet styrer Chrome uden vindue, i dobbelt opløsning og på dansk. Tag dem om eftermiddagen,
 når morgendagens priser er ude, så viser uret hele det næste døgn.
+
+## Licens
+
+Koden er udgivet under MIT-licensen (se `LICENSE`). Prisdata: Energi Data Service (Energinet), CC BY 4.0.

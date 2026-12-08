@@ -27,15 +27,9 @@
           "level": {
             "name": "Niveau",
             "state": {
-              "green": {
-                "name": "Billig"
-              },
-              "yellow": {
-                "name": "Middel"
-              },
-              "red": {
-                "name": "Dyr"
-              }
+              "green": "Billig",
+              "yellow": "Middel",
+              "red": "Dyr"
             }
           },
           "fees": {
