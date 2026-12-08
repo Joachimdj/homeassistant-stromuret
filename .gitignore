@@ -1,0 +1,8 @@
+__pycache__/
+dev/preview-state.json
+# Test-instansens database, login og andre driftsfiler. Kun opsætningen er med.
+dev/ha-config/*
+!dev/ha-config/configuration.yaml
+!dev/ha-config/dashboards/
+.claude/
+.DS_Store

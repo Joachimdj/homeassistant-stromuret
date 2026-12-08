@@ -1,0 +1,16 @@
+{
+  "entity": {
+    "sensor": {
+      "price": { "default": "mdi:flash" },
+      "level": {
+        "default": "mdi:gauge",
+        "state": {
+          "green": "mdi:arrow-down-circle",
+          "yellow": "mdi:equal-box",
+          "red": "mdi:arrow-up-circle"
+        }
+      },
+      "cheapest_hour": { "default": "mdi:clock-check-outline" }
+    }
+  }
+}

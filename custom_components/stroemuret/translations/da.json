@@ -1,0 +1,82 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vælg dit netselskab",
+        "description": "Strømuret lægger dit netselskabs tarif, Energinets tariffer, elafgift og moms oven i spotprisen. Elselskabets eget tillæg og abonnementer er ikke med. Priserne kommer fra Energi Data Service (Energinet).",
+        "data": {
+          "company": "Netselskab"
+        },
+        "data_description": {
+          "company": "Selskabet, der ejer ledningerne til dit hjem. Det står på din elregning. Vælg kun spotpris, hvis du blot vil se markedsprisen."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Dette netselskab er allerede sat op."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Elpris",
+        "state_attributes": {
+          "level": {
+            "name": "Niveau",
+            "state": {
+              "green": {
+                "name": "Billig"
+              },
+              "yellow": {
+                "name": "Middel"
+              },
+              "red": {
+                "name": "Dyr"
+              }
+            }
+          },
+          "fees": {
+            "name": "Tariffer og afgift"
+          },
+          "includes_fees": {
+            "name": "Med tariffer"
+          },
+          "area": {
+            "name": "Prisområde"
+          },
+          "grid_company": {
+            "name": "Netselskab"
+          },
+          "cheapest_ahead_start": {
+            "name": "Billigste time frem"
+          },
+          "cheapest_ahead_price": {
+            "name": "Billigste pris frem"
+          },
+          "prices": {
+            "name": "Priser"
+          }
+        }
+      },
+      "level": {
+        "name": "Prisniveau",
+        "state": {
+          "green": "Billig",
+          "yellow": "Middel",
+          "red": "Dyr"
+        }
+      },
+      "cheapest_hour": {
+        "name": "Billigste time",
+        "state_attributes": {
+          "price": {
+            "name": "Pris"
+          },
+          "end": {
+            "name": "Slutter"
+          }
+        }
+      }
+    }
+  }
+}

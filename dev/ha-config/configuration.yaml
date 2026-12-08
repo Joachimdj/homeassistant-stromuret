@@ -1,0 +1,32 @@
+# Lokal test-instans til udvikling af Strømuret-integrationen. Ikke til brug i hjemmet.
+default_config:
+
+homeassistant:
+  name: Strømuret test
+  time_zone: Europe/Copenhagen
+  country: DK
+  language: da
+  currency: DKK
+  auth_providers:
+    # Logger automatisk ind fra denne maskine, så testen ikke kræver adgangskode i browseren.
+    - type: trusted_networks
+      trusted_networks:
+        - 127.0.0.1
+        - 172.16.0.0/12
+        - 192.168.0.0/16
+      allow_bypass_login: true
+    - type: homeassistant
+
+logger:
+  default: warning
+  logs:
+    custom_components.stroemuret: debug
+
+lovelace:
+  dashboards:
+    stroemuret-test:
+      mode: yaml
+      title: Strømuret
+      icon: mdi:flash
+      show_in_sidebar: true
+      filename: dashboards/stroemuret.yaml

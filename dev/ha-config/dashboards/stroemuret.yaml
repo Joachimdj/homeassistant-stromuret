@@ -1,0 +1,28 @@
+title: Strømuret
+views:
+  - title: Sektioner
+    path: sections
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:stroemuret-dial-card
+          - type: entities
+            entities:
+              - sensor.stromuret_radius_elpris
+              - sensor.stromuret_radius_prisniveau
+              - sensor.stromuret_radius_billigste_time
+      - type: grid
+        cards:
+          - type: custom:stroemuret-dial-card
+            entity: sensor.stromuret_radius_elpris
+            title: Elpris
+            grid_options:
+              columns: 6
+              rows: 4
+  - title: Kolonner
+    path: masonry
+    cards:
+      - type: custom:stroemuret-dial-card
+        entity: sensor.stromuret_radius_elpris

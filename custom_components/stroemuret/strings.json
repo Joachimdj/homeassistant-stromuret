@@ -1,0 +1,82 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose your grid company",
+        "description": "Strømuret adds your grid company's tariff, Energinet's tariffs, electricity tax and VAT to the spot price. Your electricity supplier's own markup and subscriptions are not included. Prices come from Energi Data Service (Energinet).",
+        "data": {
+          "company": "Grid company"
+        },
+        "data_description": {
+          "company": "The company that owns the cables to your home. It is on your electricity bill. Pick spot price only if you just want the market price."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This grid company is already set up."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "price": {
+        "name": "Electricity price",
+        "state_attributes": {
+          "level": {
+            "name": "Level",
+            "state": {
+              "green": {
+                "name": "Cheap"
+              },
+              "yellow": {
+                "name": "Average"
+              },
+              "red": {
+                "name": "Expensive"
+              }
+            }
+          },
+          "fees": {
+            "name": "Tariffs and tax"
+          },
+          "includes_fees": {
+            "name": "Includes tariffs"
+          },
+          "area": {
+            "name": "Price area"
+          },
+          "grid_company": {
+            "name": "Grid company"
+          },
+          "cheapest_ahead_start": {
+            "name": "Cheapest hour ahead"
+          },
+          "cheapest_ahead_price": {
+            "name": "Cheapest price ahead"
+          },
+          "prices": {
+            "name": "Prices"
+          }
+        }
+      },
+      "level": {
+        "name": "Price level",
+        "state": {
+          "green": "Cheap",
+          "yellow": "Average",
+          "red": "Expensive"
+        }
+      },
+      "cheapest_hour": {
+        "name": "Cheapest hour",
+        "state_attributes": {
+          "price": {
+            "name": "Price"
+          },
+          "end": {
+            "name": "Ends"
+          }
+        }
+      }
+    }
+  }
+}

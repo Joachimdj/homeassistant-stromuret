@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Strømuret-kortet uden Home Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { margin: 0; padding: 24px; font-family: Roboto, system-ui, sans-serif; background: #f0f0f0; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .theme { padding: 16px; border-radius: 16px; }
+  .light { --primary-text-color: #212121; --secondary-text-color: #727272; --card-background-color: #fff; --divider-color: rgba(0,0,0,.12); --primary-color: #03a9f4; background: #fafafa; color: #212121; }
+  .dark { --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --card-background-color: #1c1c1c; --divider-color: rgba(225,225,225,.12); --primary-color: #03a9f4; background: #111; color: #e1e1e1; }
+  h2 { font-size: 13px; font-weight: 500; margin: 0 0 8px; opacity: .7; }
+  ha-card { display: block; background: var(--card-background-color); border-radius: 12px; border: 1px solid var(--divider-color); }
+  .w360 { width: 360px; } .w240 { width: 240px; } .grid { width: 300px; height: 200px; }
+</style>
+</head>
+<body>
+<script type="module">
+  // En enkel stand-in for Home Assistants ha-card.
+  customElements.define("ha-card", class extends HTMLElement {});
+  await import("../custom_components/stroemuret/frontend/stroemuret-dial-card.js");
+
+  const params = new URLSearchParams(location.search);
+  const state = await (await fetch("preview-state.json", { cache: "no-store" })).json();
+  const H = 3600 * 1000;
+
+  // Morgendagen findes måske ikke endnu: lån dagens priser, forskudt et døgn.
+  const withTomorrow = structuredClone(state);
+  if (withTomorrow.attributes.prices.length <= 25) {
+    withTomorrow.attributes.prices.push(...state.attributes.prices.map((p) => ({ ...p, start: new Date(Date.parse(p.start) + 24 * H).toISOString(), price: p.price * 0.8 })));
+  }
+  // Som Energi Data Service-/Nord Pool-integrationerne: raw_today/raw_tomorrow med kvarterspriser, uden niveauer.
+  const quarters = (list) => list.flatMap((p) => [0, 1, 2, 3].map((q) => ({ start: new Date(Date.parse(p.start) + q * 15 * 60000).toISOString(), value: p.price + (q - 1.5) * 0.05 })));
+  const other = { entity_id: "sensor.energi_data_service", state: "1", attributes: { unit_of_measurement: "kr/kWh", raw_today: quarters(state.attributes.prices.slice(0, 24)), raw_tomorrow: [] } };
+
+  const makeHass = (dark, language) => ({
+    states: { [state.entity_id]: state, "sensor.with_tomorrow": withTomorrow, [other.entity_id]: other },
+    themes: { darkMode: dark },
+    locale: { language },
+    language,
+  });
+
+  const cases = [
+    ["Lys, dansk, i dag", "light", "da", { entity: state.entity_id }, "w360"],
+    ["Mørk, dansk, med i morgen", "dark", "da", { entity: "sensor.with_tomorrow", title: "Elpris" }, "w360"],
+    ["Lys, engelsk, med i morgen", "light", "en", { entity: "sensor.with_tomorrow" }, "w360"],
+    ["Lille, find selv sensoren", "light", "da", {}, "w240"],
+    ["Kvarterspriser fra anden integration", "dark", "da", { entity: other.entity_id }, "w240"],
+    ["Fast højde (sections)", "light", "da", { entity: state.entity_id }, "grid"],
+    ["Sensor mangler", "light", "da", { entity: "sensor.findes_ikke" }, "w240"],
+  ];
+  for (const [label, theme, language, config, size] of cases) {
+    if (params.has("only") && !label.includes(params.get("only"))) continue;
+    const box = document.createElement("div");
+    box.className = `theme ${theme}`;
+    box.innerHTML = `<h2>${label}</h2>`;
+    const holder = document.createElement("div");
+    holder.className = size;
+    const card = document.createElement("stroemuret-dial-card");
+    card.setConfig(config);
+    card.hass = makeHass(theme === "dark", language);
+    holder.append(card);
+    box.append(holder);
+    document.body.append(box);
+  }
+  window.cards = [...document.querySelectorAll("stroemuret-dial-card")];
+</script>
+</body>
+</html>
