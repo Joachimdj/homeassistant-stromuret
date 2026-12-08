@@ -1,6 +1,9 @@
 {
   "domain": "stroemuret",
   "name": "Strømuret",
+  "categories": [
+    "energy.energy_prices"
+  ],
   "codeowners": [
     "@Joachimdj"
   ],
