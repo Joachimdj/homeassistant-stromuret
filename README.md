@@ -27,7 +27,8 @@ Gå derefter til **Indstillinger → Enheder og tjenester → Tilføj integratio
 
 <img src="docs/opsaetning.png" width="440" alt="Opsætningen: vælg dit netselskab">
 
-Kræver Home Assistant 2025.2 eller nyere. Integrationen har ingen afhængigheder ud over Home Assistant selv.
+Kræver Home Assistant 2025.2 eller nyere, og 2026.3 for at vise Strømurets ikon. Integrationen har ingen
+afhængigheder ud over Home Assistant selv.
 
 **Dine egne apparater:** tandhjulet ved Strømuret under **Indstillinger → Enheder og tjenester** åbner
 apparaterne i planlæggeren. Ret varighed (hele timer) og forbrug pr. kørsel til dine egne, eller slå et apparat fra.
@@ -139,6 +140,9 @@ python3 -m unittest discover tests       # prisberegningen, uden Home Assistant
 
 Netselskaberne i `companies.py` laves af `tools/generate_companies.py` ud fra Strømuret-appens liste, så de to
 altid er ens. Scriptet kræver appens kildekode, som ikke er offentlig; ret derfor ikke `companies.py` i hånden.
+
+Ikonet i `custom_components/stroemuret/brand/` laves af `tools/make_brand.py` ud fra appens ikon (også fra appens
+kildekode). Home Assistant bruger det i stedet for et ikon fra sit fælles brands-repository.
 
 **Kortet uden Home Assistant:** `python3 dev/make_preview_data.py` henter dagens priser for Radius,
 og `dev/preview.html` viser kortet i lys, mørk, dansk, engelsk og flere størrelser
