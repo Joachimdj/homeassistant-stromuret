@@ -17,6 +17,9 @@
     },
     "error": {
       "no_company": "Choose your grid company, or spot price only."
+    },
+    "create_entry": {
+      "default": "Strømuret is set up. Reload the page before adding the card: then **Strømuret** appears under **Add card**. In the Home Assistant app, pull down to reload."
     }
   },
   "entity": {

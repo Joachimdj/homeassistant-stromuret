@@ -46,6 +46,8 @@ Indtil da regnes med appens skøn:
 ## Kortet
 
 Kortet følger med integrationen og indlæses automatisk, så det skal ikke tilføjes som ressource.
+Har du lige sat integrationen op, så genindlæs siden først (i Home Assistant-appen: træk ned), for browseren
+henter først kortet, når siden indlæses.
 Vælg **Tilføj kort** i et dashboard og søg efter **Strømuret**, eller skriv det i YAML:
 
 ```yaml

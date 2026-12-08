@@ -17,6 +17,9 @@
     },
     "error": {
       "no_company": "Vælg dit netselskab, eller kun spotpris."
+    },
+    "create_entry": {
+      "default": "Strømuret er sat op. Genindlæs siden, før du tilføjer kortet: så står **Strømuret** under **Tilføj kort**. I Home Assistant-appen trækker du ned for at genindlæse."
     }
   },
   "entity": {
