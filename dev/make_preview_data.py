@@ -47,6 +47,7 @@ state = {
         "level": level.value,
         "includes_fees": snapshot.includes_fees,
         "grid_company": company.name,
+        "appliances": [{"id": a.id, "hours": a.hours, "kwh": a.kwh, "estimate": True} for a in prices.APPLIANCES],
         "prices": [
             {"start": h.start.astimezone(prices.DK).isoformat(), "price": round(h.price, 4), "fees": round(h.fees, 4), "level": lv.value}
             for h, lv in snapshot.hours()

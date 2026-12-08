@@ -1,19 +1,24 @@
 /**
- * Strømuret som Lovelace-kort: det næste døgn som et 24-timers ur.
+ * Strømuret som Lovelace-kort: det næste døgn som et 24-timers ur, den billigste time,
+ * og hvornår det er billigst at starte opvask, vask, tørretumbler og elbil.
  *
  * Midnat står øverst, og viseren peger på nu. Rundt om urskiven står én søjle pr. time:
  * længden er prisen, farven er niveauet (grøn billig, gul middel, rød dyr).
- * Tegningen følger Android-appens ui/PriceDial.kt, så kortet og appen ser ens ud.
+ * Tegning og beregning følger Android-appens ui/PriceDial.kt og model/Planner.kt.
  *
  *   type: custom:stroemuret-dial-card
  *   entity: sensor.stromuret_radius_elpris   # valgfri: findes ellers selv
  *   title: Elpris                             # valgfri
+ *   show_cheapest: true                       # billigste time øverst
+ *   show_dial: true                           # uret
+ *   show_legend: true                         # farvernes betydning under uret
+ *   show_planner: true                        # "Hvornår skal du tænde?"
  *
- * Virker med Strømuret-integrationens elpris-sensor (egenskaben `prices`) og med sensorer,
- * der har `raw_today` og `raw_tomorrow` som Energi Data Service- og Nord Pool-integrationerne.
+ * Virker med Strømuret-integrationens elpris-sensor (egenskaberne `prices` og `appliances`) og med
+ * sensorer, der har `raw_today` og `raw_tomorrow` som Energi Data Service- og Nord Pool-integrationerne.
  */
 
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.1.0";
 const ZONE = "Europe/Copenhagen";
 const HOUR_MS = 3600 * 1000;
 const LEVELS = ["green", "yellow", "red"];
@@ -44,6 +49,16 @@ const LEVEL_COLOR = {
 };
 const LEVEL_FOREGROUND = { green: "#FFFFFF", yellow: "#14100A", red: "#FFFFFF" };
 
+/** Appens skøn, indtil brugeren retter dem under integrationens indstillinger. */
+const APPLIANCES = [
+  { id: "dishwasher", hours: 2, kwh: 1.0, icon: "mdi:dishwasher" },
+  { id: "washer", hours: 2, kwh: 0.8, icon: "mdi:washing-machine" },
+  { id: "dryer", hours: 2, kwh: 2.0, icon: "mdi:tumble-dryer" },
+  { id: "ev", hours: 4, kwh: 40.0, icon: "mdi:car-electric" },
+];
+/** Under 5 øre er ikke værd at vente på. */
+const WORTH_WAITING = 0.05;
+
 const TEXTS = {
   da: {
     locale: "da-DK",
@@ -55,10 +70,43 @@ const TEXTS = {
     dial: "Ur med elpriser det næste døgn",
     spoken: "%1, %2 kroner, %3",
     keys: "Piletasterne skifter time, Escape går tilbage til nu.",
+    legend: "Grøn er billig, gul er middel, rød er dyr. Søjlens længde er prisen.",
     noEntity: "Vælg en elpris-sensor i kortets indstillinger.",
     missing: "Sensoren %s findes ikke.",
     noPrices: "Ingen priser lige nu.",
     kr: "kr/kWh",
+    cheapestHour: "Billigste time",
+    cheapestTomorrow: "Billigst i morgen",
+    timeRange: "Kl. %s",
+    clock: "kl. %s",
+    perKwh: "pr. kWh",
+    priceKr: "%s kr",
+    plannerTitle: "Hvornår skal du tænde?",
+    plannerSubtitle: "Billigste start det næste døgn",
+    plannerHint: "Viser tidspunktet på uret",
+    appliance: { dishwasher: "Opvask", washer: "Vask", dryer: "Tørretumbler", ev: "Elbil" },
+    bestNow: "Billigst nu · ca. %s kr",
+    save: "Spar %s kr",
+    waiting: "Venter på priser for i morgen",
+    startNow: "Nu",
+    todayLower: "i dag",
+    tomorrowLower: "i morgen",
+    hours: "%s t",
+    amounts: "%1 og %2 kWh",
+    estimated: "anslået %s",
+    costNow: "Det koster ca. %s kr at starte nu",
+    costCompare: "Kl. %1 koster ca. %2 kr mod %3 kr nu",
+    inclFees: "inkl. tariffer og afgifter",
+    spotOnly: "kun spotpris",
+    noAppliances: "Ingen apparater er slået til. Vælg dem under Strømuret-integrationens indstillinger.",
+    labels: {
+      entity: "Elpris-sensor",
+      title: "Titel",
+      show_cheapest: "Vis billigste time",
+      show_dial: "Vis uret",
+      show_legend: "Vis farvernes betydning",
+      show_planner: "Vis planlæggeren (hvornår skal du tænde?)",
+    },
   },
   en: {
     locale: "en-GB",
@@ -70,10 +118,43 @@ const TEXTS = {
     dial: "Clock with electricity prices for the next 24 hours",
     spoken: "%1, %2 kroner, %3",
     keys: "Arrow keys change the hour, Escape goes back to now.",
+    legend: "Green is cheap, yellow is average, red is expensive. The length of the bar is the price.",
     noEntity: "Choose an electricity price sensor in the card settings.",
     missing: "The sensor %s does not exist.",
     noPrices: "No prices right now.",
     kr: "DKK/kWh",
+    cheapestHour: "Cheapest hour",
+    cheapestTomorrow: "Cheapest tomorrow",
+    timeRange: "%s",
+    clock: "%s",
+    perKwh: "per kWh",
+    priceKr: "%s DKK",
+    plannerTitle: "When should you switch on?",
+    plannerSubtitle: "Cheapest start in the next 24 hours",
+    plannerHint: "Shows the time on the clock",
+    appliance: { dishwasher: "Dishwasher", washer: "Washing machine", dryer: "Tumble dryer", ev: "Electric car" },
+    bestNow: "Cheapest now · about %s DKK",
+    save: "Save %s DKK",
+    waiting: "Waiting for tomorrow's prices",
+    startNow: "Now",
+    todayLower: "today",
+    tomorrowLower: "tomorrow",
+    hours: "%s h",
+    amounts: "%1 and %2 kWh",
+    estimated: "estimated %s",
+    costNow: "Starting now costs about %s DKK",
+    costCompare: "%1 costs about %2 DKK versus %3 DKK now",
+    inclFees: "incl. tariffs and taxes",
+    spotOnly: "spot price only",
+    noAppliances: "No appliances are switched on. Choose them in the Strømuret integration's options.",
+    labels: {
+      entity: "Electricity price sensor",
+      title: "Title",
+      show_cheapest: "Show the cheapest hour",
+      show_dial: "Show the clock",
+      show_legend: "Show what the colours mean",
+      show_planner: "Show the planner (when should you switch on?)",
+    },
   },
 };
 
@@ -98,7 +179,16 @@ function danish(ms) {
 
 const pad = (n) => String(n).padStart(2, "0");
 
+/** "13–16" for en sammenhængende række timer. */
+const clockRange = (first, last) => `${pad(first.hour)}–${pad((last.hour + 1) % 24 || 24)}`;
+
 // --- Priser ------------------------------------------------------------------------------
+
+/** Priser i øre har 100 gange større tal end i kroner. */
+function unitScale(stateObj) {
+  const unit = String(stateObj.attributes?.unit_of_measurement || "").toLowerCase();
+  return unit.includes("øre") || unit.includes("ore") ? 100 : 1;
+}
 
 /**
  * Timerne fra sensoren, samlet til hele timer (kvarterspriser bliver til timens gennemsnit).
@@ -139,9 +229,7 @@ function readHours(stateObj) {
     });
 
   if (hours.some((hour) => hour.level === null)) {
-    // Priser i øre har et 100 gange større spænd.
-    const unit = String(a.unit_of_measurement || "").toLowerCase();
-    const minimumSpread = unit.includes("øre") || unit.includes("ore") ? 10 : 0.1;
+    const minimumSpread = 0.1 * unitScale(stateObj);
     const byDay = new Map();
     for (const hour of hours) byDay.set(hour.day, [...(byDay.get(hour.day) ?? []), hour]);
     for (const day of byDay.values()) {
@@ -171,6 +259,50 @@ function dialSlots(hours, now) {
   return [...slots.values()].sort((x, y) => x.start - y.start);
 }
 
+/** Apparaterne fra integrationens indstillinger, ellers appens skøn. */
+function appliancesFor(stateObj) {
+  const own = stateObj.attributes?.appliances;
+  if (!Array.isArray(own)) return APPLIANCES.map((appliance) => ({ ...appliance, estimate: true }));
+  return own
+    .map((item) => {
+      const base = APPLIANCES.find((appliance) => appliance.id === item?.id);
+      if (!base) return null;
+      const hours = Number(item.hours) || base.hours;
+      const kwh = Number(item.kwh) || base.kwh;
+      return { ...base, hours, kwh, estimate: item.estimate ?? (hours === base.hours && kwh === base.kwh) };
+    })
+    .filter(Boolean);
+}
+
+/**
+ * Billigste sammenhængende timer med start inden for det næste døgn, og besparelsen i forhold til at starte nu.
+ * `null`, hvis der ikke er priser nok til en hel kørsel fra nu.
+ */
+function bestPlan(appliance, hours, now, scale) {
+  const upcoming = hours.filter((hour) => hour.end > now).sort((x, y) => x.start - y.start);
+  const length = appliance.hours;
+  if (upcoming.length < length) return null;
+  const window = (index) => {
+    const part = upcoming.slice(index, index + length);
+    for (let i = 1; i < part.length; i++) if (part[i].start !== part[i - 1].end) return null;
+    return part;
+  };
+  const cost = (part) => (part.reduce((sum, hour) => sum + hour.price, 0) / length) * appliance.kwh;
+  const first = window(0);
+  if (!first) return null;
+  const horizon = first[0].start + 24 * HOUR_MS;
+  let best = first;
+  for (let index = 1; index + length <= upcoming.length; index++) {
+    if (upcoming[index].start >= horizon) continue;
+    const candidate = window(index);
+    if (candidate && cost(candidate) < cost(best)) best = candidate;
+  }
+  const planCost = cost(best) / scale;
+  const costNow = cost(first) / scale;
+  const saving = Math.max(0, costNow - planCost);
+  return { hours: best, start: best[0].start, cost: planCost, costNow, saving, bestNow: saving < WORTH_WAITING };
+}
+
 // --- Tegning -----------------------------------------------------------------------------
 
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -195,7 +327,7 @@ function barPath(length, extraWidth = 0) {
 }
 
 /** Symbolet viser niveauet, også uden farver: pil ned er billig, lighedstegn middel, pil op dyr. */
-function badge(level, x, y, size, color) {
+function badge(level, x, y, size, mark, fill = mark, fillOpacity = 0.22) {
   const s = size;
   let marks;
   if (level === "yellow") {
@@ -207,8 +339,23 @@ function badge(level, x, y, size, color) {
       `M${r2(x - 0.17 * s)} ${r2(y + d * 0.03 * s)}L${r2(x)} ${r2(y + d * 0.2 * s)}L${r2(x + 0.17 * s)} ${r2(y + d * 0.03 * s)}`;
   }
   return (
-    `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(s / 2)}" fill="${color}" fill-opacity="0.22"/>` +
-    `<path d="${marks}" fill="none" stroke="${color}" stroke-width="${r2(s * 0.11)}" stroke-linecap="round" stroke-linejoin="round"/>`
+    `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(s / 2)}" fill="${fill}" fill-opacity="${fillOpacity}"/>` +
+    `<path d="${marks}" fill="none" stroke="${mark}" stroke-width="${r2(s * 0.11)}" stroke-linecap="round" stroke-linejoin="round"/>`
+  );
+}
+
+/** Niveauets symbol som lille billede i en tekstlinje. */
+function badgeIcon(level, size, dark) {
+  const color = LEVEL_COLOR[level][dark ? "dark" : "light"];
+  return `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${badge(level, 12, 12, 24, LEVEL_FOREGROUND[level], color, 1)}</svg>`;
+}
+
+/** Et flueben i en grøn cirkel: billigst at starte nu. */
+function checkIcon(size, dark) {
+  const color = LEVEL_COLOR.green[dark ? "dark" : "light"];
+  return (
+    `<svg class="badge" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">` +
+    `<circle cx="12" cy="12" r="12" fill="${color}"/><path d="M7 12.4l3.2 3.2L17 8.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
   );
 }
 
@@ -235,14 +382,63 @@ const escapeHtml = (text) =>
 const STYLE = `
   :host { display: block; height: 100%; }
   [hidden] { display: none !important; }
-  ha-card { height: 100%; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; overflow: hidden; }
-  .title { font-size: var(--ha-card-header-font-size, 24px); font-weight: 400; line-height: 1.2; color: var(--ha-card-header-color, var(--primary-text-color)); margin: 0 0 8px; }
+  ha-card { height: 100%; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; container-type: inline-size; }
+  .title { font-size: var(--ha-card-header-font-size, 24px); font-weight: 400; line-height: 1.2; color: var(--ha-card-header-color, var(--primary-text-color)); }
   .dial { flex: 1 1 auto; min-height: 0; display: flex; justify-content: center; align-items: center; outline: none; border-radius: 50%; }
+  .stacked .dial { flex: none; width: 100%; max-width: 440px; aspect-ratio: 1; margin: 4px auto; }
   .dial:focus-visible { box-shadow: 0 0 0 2px var(--primary-color); }
-  svg { display: block; width: 100%; height: 100%; max-height: 100%; aspect-ratio: 1; overflow: visible; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; font-family: inherit; cursor: pointer; }
+  svg.face { display: block; width: 100%; height: 100%; max-height: 100%; aspect-ratio: 1; overflow: visible; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; font-family: inherit; cursor: pointer; }
+  svg.face text { font-variant-numeric: tabular-nums; }
   .message { padding: 8px 0; color: var(--secondary-text-color); }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  text { font-variant-numeric: tabular-nums; }
+  .badge { flex: none; display: block; }
+  .number { font-variant-numeric: tabular-nums; }
+
+  .cheapest { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+  .cheapest .grow { flex: 1; min-width: 0; }
+  .cheapest .end { flex: none; }
+  .cheapest .small, .cheapest .big { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .small { font-size: 14px; color: var(--secondary-text-color); line-height: 1.3; }
+  .big { font-size: 22px; font-weight: 800; line-height: 1.25; color: var(--primary-text-color); white-space: nowrap; }
+  .end { text-align: end; }
+
+  .legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; font-weight: 500; color: var(--secondary-text-color); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+  .planner .head { margin-bottom: 8px; }
+  .planner h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--primary-text-color); }
+  .list { border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; outline: none; }
+  .row + .row { border-top: 1px solid var(--divider-color); }
+  .row[aria-disabled="true"] { cursor: default; }
+  .row[aria-pressed="true"] { background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); }
+  .row:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color); }
+  .chip { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--primary-text-color) 8%, transparent); color: var(--primary-text-color); --mdc-icon-size: 20px; }
+  .row[aria-pressed="true"] .chip { background: var(--primary-text-color); color: var(--ha-card-background, var(--card-background-color, #fff)); }
+  .row .grow { flex: 1; min-width: 0; }
+  .name { font-size: 16px; font-weight: 600; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .saving { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; color: var(--primary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .saving.waiting { color: var(--secondary-text-color); }
+  .start { font-size: 19px; font-weight: 800; color: var(--primary-text-color); white-space: nowrap; }
+  .day { font-size: 12px; color: var(--secondary-text-color); min-height: 1em; }
+  .explain { margin-top: 8px; font-size: 13px; line-height: 1.4; color: var(--secondary-text-color); }
+  /* Smalle kort: mindre tal og luft, så intet løber ind i hinanden. */
+  @container (max-width: 340px) {
+    .big { font-size: 18px; }
+    .start { font-size: 16px; }
+    .name { font-size: 15px; }
+    .cheapest, .row { padding: 10px 12px; gap: 10px; }
+    .chip { width: 32px; height: 32px; --mdc-icon-size: 18px; }
+  }
+  /* Meget smalle kort: tider og beløb går forud for ikoner. */
+  @container (max-width: 290px) {
+    .chip, .cheapest > .badge { display: none; }
+    .big { font-size: 16px; }
+    .start { font-size: 15px; }
+    .name { font-size: 14px; }
+    .saving { font-size: 12px; }
+    .cheapest, .row { padding: 8px 10px; gap: 8px; }
+  }
 `;
 
 class StroemuretDialCard extends HTMLElement {
@@ -252,12 +448,14 @@ class StroemuretDialCard extends HTMLElement {
     this._hass = null;
     this._stateObj = undefined;
     this._selection = null;
+    this._appliance = null;
     this._hover = null;
     this._dragging = false;
     this._started = null;
     this._frame = null;
     this._timer = null;
     this._idle = null;
+    this._html = {};
     this.attachShadow({ mode: "open" });
   }
 
@@ -290,12 +488,23 @@ class StroemuretDialCard extends HTMLElement {
     return this._hass;
   }
 
+  _show(key) {
+    return this._config?.[`show_${key}`] !== false;
+  }
+
+  /** Med mere end uret vokser kortet med indholdet, og uret holder en fast størrelse. */
+  _stacked() {
+    return this._show("cheapest") || this._show("legend") || this._show("planner") || !this._show("dial");
+  }
+
   getCardSize() {
-    return 7;
+    return this._stacked() ? 14 : 7;
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 7, min_columns: 4, min_rows: 4 };
+    return this._stacked()
+      ? { columns: 12, rows: "auto", min_columns: 6 }
+      : { columns: 12, rows: 7, min_columns: 4, min_rows: 4 };
   }
 
   static getStubConfig(hass) {
@@ -304,11 +513,18 @@ class StroemuretDialCard extends HTMLElement {
   }
 
   static getConfigForm() {
+    const language = document.documentElement.lang || navigator.language || "da";
+    const labels = (language.startsWith("da") ? TEXTS.da : TEXTS.en).labels;
     return {
       schema: [
         { name: "entity", selector: { entity: { domain: "sensor" } } },
         { name: "title", selector: { text: {} } },
+        { name: "show_cheapest", default: true, selector: { boolean: {} } },
+        { name: "show_dial", default: true, selector: { boolean: {} } },
+        { name: "show_legend", default: true, selector: { boolean: {} } },
+        { name: "show_planner", default: true, selector: { boolean: {} } },
       ],
+      computeLabel: (schema) => labels[schema.name],
     };
   }
 
@@ -353,15 +569,22 @@ class StroemuretDialCard extends HTMLElement {
       <style>${STYLE}</style>
       <ha-card>
         <div class="title" hidden></div>
+        <div class="cheapest" hidden></div>
         <div class="dial" tabindex="0" role="group">
-          <svg viewBox="0 0 ${SIZE} ${SIZE}" role="img"></svg>
+          <svg class="face" viewBox="0 0 ${SIZE} ${SIZE}" role="img"></svg>
         </div>
+        <div class="legend" hidden></div>
+        <div class="planner" hidden></div>
         <div class="message" hidden></div>
         <div class="hidden" aria-live="polite"></div>
       </ha-card>`;
+    this._card = this.shadowRoot.querySelector("ha-card");
     this._title = this.shadowRoot.querySelector(".title");
+    this._cheapest = this.shadowRoot.querySelector(".cheapest");
     this._dial = this.shadowRoot.querySelector(".dial");
-    this._svg = this.shadowRoot.querySelector("svg");
+    this._svg = this.shadowRoot.querySelector("svg.face");
+    this._legend = this.shadowRoot.querySelector(".legend");
+    this._planner = this.shadowRoot.querySelector(".planner");
     this._message = this.shadowRoot.querySelector(".message");
     this._live = this.shadowRoot.querySelector("[aria-live]");
 
@@ -375,12 +598,26 @@ class StroemuretDialCard extends HTMLElement {
       }
     });
     this._dial.addEventListener("keydown", (event) => this._key(event));
+    this._planner.addEventListener("click", (event) => this._chooseFrom(event));
+    this._planner.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        this._chooseFrom(event);
+      }
+    });
   }
 
   _showMessage(text) {
-    this._dial.hidden = true;
+    for (const part of [this._cheapest, this._dial, this._legend, this._planner]) part.hidden = true;
     this._message.hidden = false;
     this._message.textContent = text;
+  }
+
+  /** Sætter kun ny HTML, når indholdet har ændret sig, så fokus og markering ikke forsvinder hvert 20. sekund. */
+  _setHtml(element, key, html) {
+    if (this._html[key] === html) return;
+    this._html[key] = html;
+    element.innerHTML = html;
   }
 
   // --- Tegning ---
@@ -391,6 +628,7 @@ class StroemuretDialCard extends HTMLElement {
     const title = this._config.title;
     this._title.hidden = !title;
     this._title.textContent = title ?? "";
+    this._card.classList.toggle("stacked", this._stacked());
 
     const entity = this._entityId();
     if (!entity) return this._showMessage(t.noEntity);
@@ -403,9 +641,111 @@ class StroemuretDialCard extends HTMLElement {
     const slots = dialSlots(hours, now);
     if (slots.length === 0) return this._showMessage(t.noPrices);
     this._slots = slots;
-    this._dial.hidden = false;
     this._message.hidden = true;
 
+    const dark = Boolean(this._hass.themes?.darkMode);
+    const scale = unitScale(stateObj);
+    const appliances = appliancesFor(stateObj);
+    const plans = new Map(appliances.map((appliance) => [appliance.id, bestPlan(appliance, hours, now, scale)]));
+    if (this._appliance && !plans.get(this._appliance)) this._appliance = null;
+    const chosen = this._appliance ? appliances.find((appliance) => appliance.id === this._appliance) : null;
+    const plan = chosen ? plans.get(chosen.id) : null;
+
+    const view = { t, stateObj, hours, slots, now, dark, scale, appliances, plans, chosen, plan };
+    this._cheapest.hidden = !this._show("cheapest");
+    this._dial.hidden = !this._show("dial");
+    this._legend.hidden = !this._show("legend") || !this._show("dial");
+    this._planner.hidden = !this._show("planner");
+    if (this._show("cheapest")) this._renderCheapest(view);
+    if (this._show("dial")) this._renderDial(view);
+    if (!this._legend.hidden) this._renderLegend(view);
+    if (this._show("planner")) this._renderPlanner(view);
+  }
+
+  _number(value, t) {
+    return new Intl.NumberFormat(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  }
+
+  /** "1,51 kr" eller med sensorens egen enhed, hvis den ikke er kroner. */
+  _priceText(value, stateObj, t) {
+    const unit = String(stateObj.attributes.unit_of_measurement || "");
+    const number = this._number(value, t);
+    if (!unit || /^(DKK|kr)/i.test(unit)) return t.priceKr.replace("%s", number);
+    return `${number} ${unit.split("/")[0]}`;
+  }
+
+  _renderCheapest({ t, stateObj, slots, now, dark }) {
+    const slot = slots.filter((s) => !s.isPast).reduce((best, s) => (!best || s.price < best.price ? s : best), null);
+    if (!slot) {
+      this._cheapest.hidden = true;
+      return;
+    }
+    const isNow = now >= slot.start && now < slot.end;
+    const caption = isNow || slot.day === danish(now).day ? t.cheapestHour : t.cheapestTomorrow;
+    const time = isNow ? t.now : t.timeRange.replace("%s", clockRange(slot, slot));
+    this._setHtml(
+      this._cheapest,
+      "cheapest",
+      `${badgeIcon(slot.level, 30, dark)}
+       <div class="grow"><div class="small">${escapeHtml(caption)}</div><div class="big">${escapeHtml(time)}</div></div>
+       <div class="end"><div class="small">${escapeHtml(t.perKwh)}</div><div class="big number">${escapeHtml(this._priceText(slot.price, stateObj, t))}</div></div>`,
+    );
+  }
+
+  _renderLegend({ t, dark }) {
+    this._legend.setAttribute("aria-label", t.legend);
+    this._legend.setAttribute("role", "img");
+    this._setHtml(
+      this._legend,
+      "legend",
+      LEVELS.map((level) => `<span>${badgeIcon(level, 16, dark)}${escapeHtml(t.level[level])}</span>`).join(""),
+    );
+  }
+
+  _renderPlanner({ t, stateObj, now, dark, appliances, plans, chosen, plan }) {
+    const today = danish(now).day;
+    const rows = appliances.map((appliance) => {
+      const p = plans.get(appliance.id);
+      const selected = chosen?.id === appliance.id;
+      let saving;
+      if (!p) saving = `<div class="saving waiting">${escapeHtml(t.waiting)}</div>`;
+      else if (p.bestNow) saving = `<div class="saving">${checkIcon(16, dark)}<span>${escapeHtml(t.bestNow.replace("%s", this._number(p.cost, t)))}</span></div>`;
+      else saving = `<div class="saving">${badgeIcon("green", 16, dark)}<span>${escapeHtml(t.save.replace("%s", this._number(p.saving, t)))}</span></div>`;
+      const start = !p ? "–" : p.bestNow ? t.startNow : t.clock.replace("%s", clockRange(p.hours[0], p.hours[p.hours.length - 1]));
+      const day = !p || p.bestNow ? "" : p.hours[0].day === today ? t.todayLower : t.tomorrowLower;
+      return `<div class="row" role="button" tabindex="${p ? 0 : -1}" aria-pressed="${selected}" aria-disabled="${!p}" data-appliance="${appliance.id}" title="${escapeHtml(t.plannerHint)}">
+          <div class="chip"><ha-icon icon="${appliance.icon}"></ha-icon></div>
+          <div class="grow"><div class="name">${escapeHtml(t.appliance[appliance.id])}</div>${saving}</div>
+          <div class="end"><div class="start">${escapeHtml(start)}</div><div class="day">${escapeHtml(day)}</div></div>
+        </div>`;
+    });
+
+    let explanation = "";
+    if (chosen && plan) {
+      // Kun appens egne skøn kaldes anslåede.
+      const amounts = t.amounts
+        .replace("%1", t.hours.replace("%s", chosen.hours))
+        .replace("%2", new Intl.NumberFormat(t.locale, { maximumFractionDigits: 2 }).format(chosen.kwh));
+      const numbers = chosen.estimate ? t.estimated.replace("%s", amounts) : amounts;
+      const range = clockRange(plan.hours[0], plan.hours[plan.hours.length - 1]);
+      const comparison = plan.bestNow
+        ? t.costNow.replace("%s", this._number(plan.cost, t))
+        : t.costCompare.replace("%1", range).replace("%2", this._number(plan.cost, t)).replace("%3", this._number(plan.costNow, t));
+      const includesFees = stateObj.attributes.includes_fees;
+      const basis = includesFees === true ? ` (${t.inclFees})` : includesFees === false ? ` (${t.spotOnly})` : "";
+      explanation = `<div class="explain">${escapeHtml(`${t.appliance[chosen.id]}: ${numbers}. ${comparison}${basis}.`)}</div>`;
+    }
+
+    this._setHtml(
+      this._planner,
+      "planner",
+      `<div class="head"><h2>${escapeHtml(t.plannerTitle)}</h2><div class="small">${escapeHtml(t.plannerSubtitle)}</div></div>
+       ${appliances.length ? `<div class="list">${rows.join("")}</div>` : `<div class="small">${escapeHtml(t.noAppliances)}</div>`}
+       ${explanation}`,
+    );
+  }
+
+  _renderDial({ t, stateObj, slots, now, dark, chosen, plan }) {
     // Søjlerne folder sig ud, og viseren svinger på plads, første gang uret vises.
     if (this._started === null) {
       const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -416,10 +756,15 @@ class StroemuretDialCard extends HTMLElement {
     const appear = Math.min(1, elapsed / 1.5);
     const swing = elapsed > 3 ? 1 : spring(elapsed);
 
-    const dark = Boolean(this._hass.themes?.darkMode);
     const colorOf = (level) => LEVEL_COLOR[level][dark ? "dark" : "light"];
     const nowParts = danish(now);
     const nowHours = nowParts.hour + nowParts.minute / 60;
+
+    // Er et apparat valgt, fremhæves dets timer, og resten nedtones.
+    const highlight = new Set(plan ? plan.hours.map((hour) => hour.start) : []);
+    const highlightCaption = plan
+      ? `${t.appliance[chosen.id]} ${t.clock.replace("%s", clockRange(plan.hours[0], plan.hours[plan.hours.length - 1]))}`
+      : null;
 
     const top = Math.max(...slots.map((slot) => slot.price), 0.01);
     const length = (slot) => Math.max(6, ((OUTER - INNER) * Math.max(slot.price, 0)) / top);
@@ -463,18 +808,29 @@ class StroemuretDialCard extends HTMLElement {
     for (const slot of slots) {
       const isCurrent = now >= slot.start && now < slot.end;
       const isSelected = selected === slot.start;
+      const isDimmed = highlight.size > 0 ? !highlight.has(slot.start) : slot.isPast;
       const turn = (slot.hour - nowHour + 24) % 24;
       const progress = easeOutBack(Math.min(1, Math.max(0, (appear * 1500 - turn * 18) / 600)));
       const barLength = Math.max(4, length(slot) * progress);
       const color = colorOf(slot.level);
       const rotate = `transform="rotate(${r2((slot.hour + 0.5) * 15)} ${C} ${C})"`;
-      if (isCurrent) {
+      if (isCurrent && highlight.size === 0) {
         parts.push(`<path d="${barPath(barLength + 2, 6)}" fill="${color}" fill-opacity="0.3" ${rotate}/>`);
       }
-      parts.push(`<path d="${barPath(barLength)}" fill="${color}" fill-opacity="${slot.isPast && !isSelected ? 0.28 : 1}" ${rotate}/>`);
-      if (isSelected) {
+      parts.push(`<path d="${barPath(barLength)}" fill="${color}" fill-opacity="${isDimmed && !isSelected ? 0.28 : 1}" ${rotate}/>`);
+      if (isSelected && !highlight.has(slot.start)) {
         parts.push(`<path d="${barPath(barLength)}" fill="none" style="stroke: var(--primary-text-color)" stroke-width="2" ${rotate}/>`);
       }
+    }
+
+    // Planens timer markeres langs skivens kant, lige under søjlerne.
+    const arcRadius = INNER - 2.5;
+    for (const slot of slots.filter((s) => highlight.has(s.start))) {
+      const [x1, y1] = point(slot.hour, arcRadius);
+      const [x2, y2] = point(slot.hour + 1, arcRadius);
+      parts.push(
+        `<path d="M${x1} ${y1}A${r2(arcRadius)} ${r2(arcRadius)} 0 0 1 ${x2} ${y2}" fill="none" style="stroke: var(--primary-text-color)" stroke-width="4" stroke-linecap="round"/>`,
+      );
     }
 
     // Ved midnat skifter uret dag: ugedagene står på hver sin side af stregen.
@@ -498,8 +854,8 @@ class StroemuretDialCard extends HTMLElement {
     let spoken = "";
     if (shown) {
       const side = nowHours >= 6 && nowHours < 18 ? -1 : 1;
-      const caption = this._caption(shown, now, nowParts.day, t);
-      const priceText = new Intl.NumberFormat(t.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(shown.price);
+      const caption = highlightCaption && highlight.has(shown.start) ? highlightCaption : this._caption(shown, now, nowParts.day, t);
+      const priceText = this._number(shown.price, t);
       const unit = this._unitText(stateObj, t);
       const pillY = C + side * FACE * 0.52;
       const pillHeight = Math.max(PILL.badge, PILL.price * 1.15) + 2 * PILL.padY;
@@ -571,7 +927,7 @@ class StroemuretDialCard extends HTMLElement {
 
   _caption(slot, now, today, t) {
     if (now >= slot.start && now < slot.end) return t.now;
-    const range = `${pad(slot.hour)}–${pad((slot.hour + 1) % 24 || 24)}`;
+    const range = clockRange(slot, slot);
     if (slot.isPast) return t.earlier.replace("%s", range);
     return (slot.day === today ? t.today : t.tomorrow).replace("%s", range);
   }
@@ -593,16 +949,41 @@ class StroemuretDialCard extends HTMLElement {
 
   // --- Betjening ---
 
-  /** En valgt time står i et minut og går så tilbage til nu, så et vægpanel ikke bliver hængende. */
+  /** Et valg står i et minut og går så tilbage til nu, så et vægpanel ikke bliver hængende. */
+  _keepFor(minute = 60 * 1000) {
+    clearTimeout(this._idle);
+    if (this._selection === null && this._appliance === null) return;
+    this._idle = setTimeout(() => {
+      this._selection = null;
+      this._appliance = null;
+      this._render();
+    }, minute);
+  }
+
   _select(start) {
     this._selection = start;
-    clearTimeout(this._idle);
-    if (start !== null) {
-      this._idle = setTimeout(() => {
-        this._selection = null;
-        this._render();
-      }, 60 * 1000);
+    this._keepFor();
+    this._render();
+  }
+
+  /** Et tryk på et apparat viser dets billigste timer på uret. Et tryk til fjerner dem igen. */
+  _chooseFrom(event) {
+    const row = event.target.closest?.("[data-appliance]");
+    if (!row || row.getAttribute("aria-disabled") === "true") return;
+    const id = row.dataset.appliance;
+    if (this._appliance === id) {
+      this._appliance = null;
+      this._selection = null;
+    } else {
+      const stateObj = this._stateObj;
+      const appliance = stateObj ? appliancesFor(stateObj).find((item) => item.id === id) : null;
+      const hours = stateObj ? readHours(stateObj) : null;
+      const plan = appliance && hours ? bestPlan(appliance, hours, Date.now(), unitScale(stateObj)) : null;
+      if (!plan) return;
+      this._appliance = id;
+      this._selection = plan.start;
     }
+    this._keepFor();
     this._render();
   }
 
@@ -672,7 +1053,7 @@ if (!customElements.get("stroemuret-dial-card")) {
   window.customCards.push({
     type: "stroemuret-dial-card",
     name: "Strømuret",
-    description: "Elprisen det næste døgn som et 24-timers ur, som i Strømuret-appen.",
+    description: "Elprisen det næste døgn som et 24-timers ur, den billigste time og hvornår du skal tænde opvask, vask, tørretumbler og elbil.",
     preview: true,
     documentationURL: "https://github.com/Joachimdj/homeassistant-stromuret",
   });

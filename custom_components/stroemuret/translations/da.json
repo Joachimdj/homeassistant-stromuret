@@ -55,6 +55,9 @@
           },
           "prices": {
             "name": "Priser"
+          },
+          "appliances": {
+            "name": "Apparater"
           }
         }
       },
@@ -74,6 +77,180 @@
           },
           "end": {
             "name": "Slutter"
+          }
+        }
+      },
+      "best_start_dishwasher": {
+        "name": "Opvask: bedste start",
+        "state_attributes": {
+          "end": {
+            "name": "Slutter"
+          },
+          "cost": {
+            "name": "Pris for kørslen"
+          },
+          "cost_now": {
+            "name": "Pris ved start nu"
+          },
+          "saving": {
+            "name": "Besparelse"
+          },
+          "best_now": {
+            "name": "Billigst nu"
+          },
+          "duration_hours": {
+            "name": "Varighed (timer)"
+          },
+          "kwh": {
+            "name": "Forbrug (kWh)"
+          },
+          "estimate": {
+            "name": "Anslået"
+          }
+        }
+      },
+      "best_start_washer": {
+        "name": "Vask: bedste start",
+        "state_attributes": {
+          "end": {
+            "name": "Slutter"
+          },
+          "cost": {
+            "name": "Pris for kørslen"
+          },
+          "cost_now": {
+            "name": "Pris ved start nu"
+          },
+          "saving": {
+            "name": "Besparelse"
+          },
+          "best_now": {
+            "name": "Billigst nu"
+          },
+          "duration_hours": {
+            "name": "Varighed (timer)"
+          },
+          "kwh": {
+            "name": "Forbrug (kWh)"
+          },
+          "estimate": {
+            "name": "Anslået"
+          }
+        }
+      },
+      "best_start_dryer": {
+        "name": "Tørretumbler: bedste start",
+        "state_attributes": {
+          "end": {
+            "name": "Slutter"
+          },
+          "cost": {
+            "name": "Pris for kørslen"
+          },
+          "cost_now": {
+            "name": "Pris ved start nu"
+          },
+          "saving": {
+            "name": "Besparelse"
+          },
+          "best_now": {
+            "name": "Billigst nu"
+          },
+          "duration_hours": {
+            "name": "Varighed (timer)"
+          },
+          "kwh": {
+            "name": "Forbrug (kWh)"
+          },
+          "estimate": {
+            "name": "Anslået"
+          }
+        }
+      },
+      "best_start_ev": {
+        "name": "Elbil: bedste start",
+        "state_attributes": {
+          "end": {
+            "name": "Slutter"
+          },
+          "cost": {
+            "name": "Pris for kørslen"
+          },
+          "cost_now": {
+            "name": "Pris ved start nu"
+          },
+          "saving": {
+            "name": "Besparelse"
+          },
+          "best_now": {
+            "name": "Billigst nu"
+          },
+          "duration_hours": {
+            "name": "Varighed (timer)"
+          },
+          "kwh": {
+            "name": "Forbrug (kWh)"
+          },
+          "estimate": {
+            "name": "Anslået"
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Apparater i planlæggeren",
+        "description": "Ret tallene til dine egne apparater, så planen og besparelsen passer. Varigheden er i hele timer, og forbruget gælder en hel kørsel. Slå et apparat fra, hvis du ikke har det.",
+        "sections": {
+          "dishwasher": {
+            "name": "Opvask",
+            "data": {
+              "shown": "Vis i planlæggeren",
+              "hours": "Varighed",
+              "kwh": "Forbrug pr. kørsel"
+            },
+            "data_description": {
+              "hours": "Hvor mange hele timer en kørsel tager (1–12).",
+              "kwh": "Står ofte i apparatets vejledning eller på energimærket."
+            }
+          },
+          "washer": {
+            "name": "Vask",
+            "data": {
+              "shown": "Vis i planlæggeren",
+              "hours": "Varighed",
+              "kwh": "Forbrug pr. kørsel"
+            },
+            "data_description": {
+              "hours": "Hvor mange hele timer en kørsel tager (1–12).",
+              "kwh": "Står ofte i apparatets vejledning eller på energimærket."
+            }
+          },
+          "dryer": {
+            "name": "Tørretumbler",
+            "data": {
+              "shown": "Vis i planlæggeren",
+              "hours": "Varighed",
+              "kwh": "Forbrug pr. kørsel"
+            },
+            "data_description": {
+              "hours": "Hvor mange hele timer en kørsel tager (1–12).",
+              "kwh": "Står ofte i apparatets vejledning eller på energimærket."
+            }
+          },
+          "ev": {
+            "name": "Elbil",
+            "data": {
+              "shown": "Vis i planlæggeren",
+              "hours": "Varighed",
+              "kwh": "Forbrug pr. kørsel"
+            },
+            "data_description": {
+              "hours": "Hvor mange hele timer en kørsel tager (1–12).",
+              "kwh": "Står ofte i apparatets vejledning eller på energimærket."
+            }
           }
         }
       }

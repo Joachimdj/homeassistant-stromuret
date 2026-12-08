@@ -1,7 +1,8 @@
 # Strømuret til Home Assistant
 
-Strømurets ur som kort i Home Assistant: det næste døgn som et 24-timers ur med én søjle pr. time.
-Længden er prisen, farven er niveauet (grøn billig, gul middel, rød dyr), og viseren peger på nu.
+Strømuret-appen i Home Assistant: det næste døgn som et 24-timers ur med én søjle pr. time, den billigste
+time, og hvornår det er billigst at starte opvask, vask, tørretumbler og elbil.
+Søjlens længde er prisen, farven er niveauet (grøn billig, gul middel, rød dyr), og viseren peger på nu.
 
 Integrationen henter selv priserne fra Energi Data Service og lægger netselskabets tarif, Energinets tariffer,
 elafgift og moms til, præcis som Strømuret-appen (samme beregning, oversat fra appens kode).
@@ -21,6 +22,17 @@ Gå derefter til **Indstillinger → Enheder og tjenester → Tilføj integratio
 
 Kræver Home Assistant 2025.2 eller nyere. Integrationen har ingen afhængigheder ud over Home Assistant selv.
 
+**Dine egne apparater:** tandhjulet ved Strømuret under **Indstillinger → Enheder og tjenester** åbner
+apparaterne i planlæggeren. Ret varighed (hele timer) og forbrug pr. kørsel til dine egne, eller slå et apparat fra.
+Indtil da regnes med appens skøn:
+
+| Apparat | Varighed | Forbrug |
+|---|---|---|
+| Opvask | 2 t | 1 kWh |
+| Vask | 2 t | 0,8 kWh |
+| Tørretumbler | 2 t | 2 kWh |
+| Elbil | 4 t | 40 kWh |
+
 ## Kortet
 
 Kortet følger med integrationen og indlæses automatisk, så det skal ikke tilføjes som ressource.
@@ -30,8 +42,19 @@ Vælg **Tilføj kort** i et dashboard og søg efter **Strømuret**, eller skriv 
 type: custom:stroemuret-dial-card
 entity: sensor.stromuret_radius_elpris   # valgfri: kortet finder selv Strømurets elpris-sensor
 title: Elpris                             # valgfri
+show_cheapest: true                       # billigste time øverst
+show_dial: true                           # uret
+show_legend: true                         # farvernes betydning under uret
+show_planner: true                        # "Hvornår skal du tænde?"
 ```
 
+Alle dele er slået til, som i appen. Slå dem fra i kortets indstillinger, fx et kort med kun uret
+og et andet med kun planlæggeren.
+
+- **Billigste time** er den billigste time på uret, der ikke er gået: i dag, eller i morgen, når priserne er ude.
+- **Hvornår skal du tænde?** viser for hvert apparat den billigste sammenhængende start inden for det næste
+  døgn, og hvad du sparer i forhold til at starte nu. Under 5 øre i forskel står der "Billigst nu".
+  Tryk på et apparat for at se dets timer på uret og en forklaring af regnestykket. Tryk igen for at fjerne dem.
 - Tryk på en søjle for at se timens pris. Et tryk midt på uret går tilbage til nu, og efter et minut gør det det selv.
 - Med mus vises timen, man holder over. Med tastatur skifter piletasterne time, og Escape går tilbage til nu.
 - Kortet følger dashboardets lyse eller mørke tema og taler dansk, når Home Assistant er sat til dansk.
@@ -47,11 +70,31 @@ Navnene følger Home Assistants sprog. På dansk hedder de fx:
 | `sensor.stromuret_radius_elpris` | Prisen lige nu i DKK/kWh. Egenskaber: `level`, `fees`, `includes_fees`, `cheapest_ahead_start`, `cheapest_ahead_price` og `prices` (alle kendte timer i dag og i morgen, med niveau) |
 | `sensor.stromuret_radius_prisniveau` | `green`, `yellow` eller `red` (vises som Billig, Middel, Dyr) |
 | `sensor.stromuret_radius_billigste_time` | Starten på den billigste time det næste døgn |
+| `sensor.stromuret_radius_opvask_bedste_start` | Billigste tidspunkt at starte opvasken. Egenskaber: `end`, `cost` (kr for kørslen), `cost_now`, `saving`, `best_now`, `duration_hours`, `kwh`, `estimate` |
+| `sensor.stromuret_radius_vask_bedste_start` | Det samme for vaskemaskinen |
+| `sensor.stromuret_radius_torretumbler_bedste_start` | Det samme for tørretumbleren |
+| `sensor.stromuret_radius_elbil_bedste_start` | Det samme for elbilen |
 
 Niveauerne er de samme som i appen: den billigste tredjedel af dagens prisspænd er grøn, den dyreste rød.
 Er forskellen på dagens laveste og højeste pris under 10 øre, er alle timer gule.
 
-Eksempel: start opvaskemaskinen, når strømmen bliver billig.
+Planen regnes igen hver hele time og når morgendagens priser kommer, så tidspunktet kan flytte sig.
+
+Eksempel: start vaskemaskinen på det billigste tidspunkt. Sensoren kan bruges direkte som tidspunkt.
+
+```yaml
+automation:
+  - alias: Vask til billigste tid
+    triggers:
+      - trigger: time
+        at: sensor.stromuret_radius_vask_bedste_start
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.vaskemaskine
+```
+
+Eller tænd, når strømmen bliver billig:
 
 ```yaml
 automation:

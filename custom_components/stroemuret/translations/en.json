@@ -55,6 +55,9 @@
           },
           "prices": {
             "name": "Prices"
+          },
+          "appliances": {
+            "name": "Appliances"
           }
         }
       },
@@ -74,6 +77,180 @@
           },
           "end": {
             "name": "Ends"
+          }
+        }
+      },
+      "best_start_dishwasher": {
+        "name": "Dishwasher: best start",
+        "state_attributes": {
+          "end": {
+            "name": "Ends"
+          },
+          "cost": {
+            "name": "Cost of the run"
+          },
+          "cost_now": {
+            "name": "Cost if started now"
+          },
+          "saving": {
+            "name": "Saving"
+          },
+          "best_now": {
+            "name": "Cheapest now"
+          },
+          "duration_hours": {
+            "name": "Duration (hours)"
+          },
+          "kwh": {
+            "name": "Consumption (kWh)"
+          },
+          "estimate": {
+            "name": "Estimated"
+          }
+        }
+      },
+      "best_start_washer": {
+        "name": "Washing machine: best start",
+        "state_attributes": {
+          "end": {
+            "name": "Ends"
+          },
+          "cost": {
+            "name": "Cost of the run"
+          },
+          "cost_now": {
+            "name": "Cost if started now"
+          },
+          "saving": {
+            "name": "Saving"
+          },
+          "best_now": {
+            "name": "Cheapest now"
+          },
+          "duration_hours": {
+            "name": "Duration (hours)"
+          },
+          "kwh": {
+            "name": "Consumption (kWh)"
+          },
+          "estimate": {
+            "name": "Estimated"
+          }
+        }
+      },
+      "best_start_dryer": {
+        "name": "Tumble dryer: best start",
+        "state_attributes": {
+          "end": {
+            "name": "Ends"
+          },
+          "cost": {
+            "name": "Cost of the run"
+          },
+          "cost_now": {
+            "name": "Cost if started now"
+          },
+          "saving": {
+            "name": "Saving"
+          },
+          "best_now": {
+            "name": "Cheapest now"
+          },
+          "duration_hours": {
+            "name": "Duration (hours)"
+          },
+          "kwh": {
+            "name": "Consumption (kWh)"
+          },
+          "estimate": {
+            "name": "Estimated"
+          }
+        }
+      },
+      "best_start_ev": {
+        "name": "Electric car: best start",
+        "state_attributes": {
+          "end": {
+            "name": "Ends"
+          },
+          "cost": {
+            "name": "Cost of the run"
+          },
+          "cost_now": {
+            "name": "Cost if started now"
+          },
+          "saving": {
+            "name": "Saving"
+          },
+          "best_now": {
+            "name": "Cheapest now"
+          },
+          "duration_hours": {
+            "name": "Duration (hours)"
+          },
+          "kwh": {
+            "name": "Consumption (kWh)"
+          },
+          "estimate": {
+            "name": "Estimated"
+          }
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Appliances in the planner",
+        "description": "Adjust the numbers to your own appliances so the plan and the saving fit. The duration is in whole hours and the consumption is for a full run. Switch off an appliance you don't have.",
+        "sections": {
+          "dishwasher": {
+            "name": "Dishwasher",
+            "data": {
+              "shown": "Show in the planner",
+              "hours": "Duration",
+              "kwh": "Consumption per run"
+            },
+            "data_description": {
+              "hours": "How many whole hours a run takes (1–12).",
+              "kwh": "Often found in the manual or on the energy label."
+            }
+          },
+          "washer": {
+            "name": "Washing machine",
+            "data": {
+              "shown": "Show in the planner",
+              "hours": "Duration",
+              "kwh": "Consumption per run"
+            },
+            "data_description": {
+              "hours": "How many whole hours a run takes (1–12).",
+              "kwh": "Often found in the manual or on the energy label."
+            }
+          },
+          "dryer": {
+            "name": "Tumble dryer",
+            "data": {
+              "shown": "Show in the planner",
+              "hours": "Duration",
+              "kwh": "Consumption per run"
+            },
+            "data_description": {
+              "hours": "How many whole hours a run takes (1–12).",
+              "kwh": "Often found in the manual or on the energy label."
+            }
+          },
+          "ev": {
+            "name": "Electric car",
+            "data": {
+              "shown": "Show in the planner",
+              "hours": "Duration",
+              "kwh": "Consumption per run"
+            },
+            "data_description": {
+              "hours": "How many whole hours a run takes (1–12).",
+              "kwh": "Often found in the manual or on the energy label."
+            }
           }
         }
       }

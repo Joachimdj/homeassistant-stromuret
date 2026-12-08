@@ -297,3 +297,98 @@ def spot_days(prices: list[RawPrice]) -> dict[str, DayPrices]:
         if day is not None and len(day.hours) >= MINIMUM_HOURS:
             days[name] = day
     return days
+
+
+# --- Planlæggeren: hvornår skal du tænde? -----------------------------------------------
+
+
+@dataclass(frozen=True)
+class Appliance:
+    """Noget, man selv kan vælge tidspunktet for: hvor mange hele timer en kørsel tager, og hvad den bruger."""
+
+    id: str
+    hours: int
+    kwh: float
+
+    @property
+    def is_estimate(self) -> bool:
+        """Tallene er stadig appens skøn og ikke brugerens egne."""
+        return self in APPLIANCES
+
+
+# Appens skøn, indtil brugeren retter dem til sine egne apparater.
+APPLIANCES: tuple[Appliance, ...] = (
+    Appliance("dishwasher", 2, 1.0),
+    Appliance("washer", 2, 0.8),
+    Appliance("dryer", 2, 2.0),
+    Appliance("ev", 4, 40.0),
+)
+HOUR_RANGE = (1, 12)
+KWH_RANGE = (0.1, 150.0)
+
+# Under 5 øre er ikke værd at vente på.
+WORTH_WAITING = 0.05
+
+
+@dataclass(frozen=True)
+class Plan:
+    """Det billigste tidspunkt at starte, og hvad man sparer i forhold til at starte nu."""
+
+    hours: tuple[HourPrice, ...]
+    # Anslået pris i kroner ved start i det billigste vindue.
+    cost: float
+    # Anslået pris i kroner ved start nu.
+    cost_now: float
+
+    @property
+    def start(self) -> datetime:
+        return self.hours[0].start
+
+    @property
+    def end(self) -> datetime:
+        return self.hours[-1].end
+
+    @property
+    def saving(self) -> float:
+        return max(0.0, self.cost_now - self.cost)
+
+    @property
+    def is_best_now(self) -> bool:
+        return self.saving < WORTH_WAITING
+
+
+def best_plan(appliance: Appliance, hours: list[HourPrice], now: datetime) -> Plan | None:
+    """Billigste sammenhængende timer med start inden for det næste døgn.
+
+    `None`, hvis der ikke er priser nok til en hel kørsel fra nu.
+    """
+    upcoming = sorted((hour for hour in hours if hour.end > now), key=lambda hour: hour.start)
+    length = appliance.hours
+    if len(upcoming) < length:
+        return None
+
+    def window(index: int) -> tuple[HourPrice, ...] | None:
+        part = upcoming[index : index + length]
+        unbroken = all(later.start == earlier.end for earlier, later in zip(part, part[1:]))
+        return tuple(part) if unbroken else None
+
+    def cost(hours_in_window: tuple[HourPrice, ...]) -> float:
+        return sum(hour.price for hour in hours_in_window) / length * appliance.kwh
+
+    first = window(0)
+    if first is None:
+        return None
+    horizon = first[0].start + timedelta(hours=24)
+    best = first
+    for index in range(1, len(upcoming) - length + 1):
+        if upcoming[index].start >= horizon:
+            continue
+        candidate = window(index)
+        if candidate is not None and cost(candidate) < cost(best):
+            best = candidate
+    return Plan(best, cost(best), cost(first))
+
+
+def plan_for(snapshot: Snapshot, appliance: Appliance, now: datetime) -> Plan | None:
+    """Planen ud fra alle kendte timer i dag og i morgen."""
+    return best_plan(appliance, [hour for hour, _ in snapshot.hours()], now)

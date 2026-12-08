@@ -36,17 +36,28 @@ def call(method: str, path: str, body: dict | None = None, token: str | None = N
 
 
 def wait_for_server() -> None:
+    """Venter, til Home Assistant svarer. Login-siden kræver ikke adgang og spammer ikke loggen."""
     for _ in range(120):
         try:
-            call("GET", "/api/onboarding")
+            call("GET", "/auth/providers")
+            return
+        except urllib.error.HTTPError:
             return
         except (urllib.error.URLError, ConnectionError):
             time.sleep(2)
     sys.exit("Home Assistant svarer ikke på " + BASE)
 
 
+def onboarding_steps() -> dict[str, bool]:
+    """Velkomstens trin. Er den overstået, findes adressen ikke længere."""
+    try:
+        return {step["step"]: step["done"] for step in call("GET", "/api/onboarding")}
+    except urllib.error.HTTPError:
+        return {"user": True}
+
+
 def access_token() -> str:
-    steps = {step["step"]: step["done"] for step in call("GET", "/api/onboarding")}
+    steps = onboarding_steps()
     if not steps.get("user"):
         password = secrets.token_urlsafe(18)
         answer = call("POST", "/api/onboarding/users", {"client_id": CLIENT, "name": "Test", "username": "test", "password": password, "language": "da"})
@@ -67,7 +78,7 @@ def main() -> None:
     token = access_token()
 
     entries = call("GET", "/api/config/config_entries/entry?domain=stroemuret", token=token)
-    if not any(entry.get("unique_id") == company for entry in entries):
+    if not entries:
         flow = call("POST", "/api/config/config_entries/flow", {"handler": "stroemuret", "show_advanced_options": False}, token)
         options = flow["data_schema"][0]["selector"]["select"]["options"]
         print(f"Opsætningen viser {len(options)} valg, fx {options[0]['label']!r} og {options[-1]['label']!r}")

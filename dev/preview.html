@@ -11,13 +11,17 @@
   .dark { --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --card-background-color: #1c1c1c; --divider-color: rgba(225,225,225,.12); --primary-color: #03a9f4; background: #111; color: #e1e1e1; }
   h2 { font-size: 13px; font-weight: 500; margin: 0 0 8px; opacity: .7; }
   ha-card { display: block; background: var(--card-background-color); border-radius: 12px; border: 1px solid var(--divider-color); }
-  .w360 { width: 360px; } .w240 { width: 240px; } .grid { width: 300px; height: 200px; }
+  .w360 { width: 380px; } .w240 { width: 240px; } .grid { width: 300px; height: 200px; }
 </style>
 </head>
 <body>
 <script type="module">
   // En enkel stand-in for Home Assistants ha-card.
   customElements.define("ha-card", class extends HTMLElement {});
+  // Og for ha-icon: et bogstav i stedet for ikonet.
+  customElements.define("ha-icon", class extends HTMLElement {
+    connectedCallback() { this.textContent = (this.getAttribute("icon") || "?").replace("mdi:", "")[0].toUpperCase(); this.style.fontWeight = "700"; }
+  });
   await import("../custom_components/stroemuret/frontend/stroemuret-dial-card.js");
 
   const params = new URLSearchParams(location.search);
@@ -46,7 +50,8 @@
     ["Lys, engelsk, med i morgen", "light", "en", { entity: "sensor.with_tomorrow" }, "w360"],
     ["Lille, find selv sensoren", "light", "da", {}, "w240"],
     ["Kvarterspriser fra anden integration", "dark", "da", { entity: other.entity_id }, "w240"],
-    ["Fast højde (sections)", "light", "da", { entity: state.entity_id }, "grid"],
+    ["Fast højde, kun uret (sections)", "light", "da", { entity: state.entity_id, show_cheapest: false, show_legend: false, show_planner: false }, "grid"],
+    ["Kun planlæggeren", "dark", "en", { entity: "sensor.with_tomorrow", show_dial: false, show_cheapest: false }, "w360"],
     ["Sensor mangler", "light", "da", { entity: "sensor.findes_ikke" }, "w240"],
   ];
   for (const [label, theme, language, config, size] of cases) {

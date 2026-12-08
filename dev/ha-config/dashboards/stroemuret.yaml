@@ -18,6 +18,9 @@ views:
           - type: custom:stroemuret-dial-card
             entity: sensor.stromuret_radius_elpris
             title: Elpris
+            show_cheapest: false
+            show_legend: false
+            show_planner: false
             grid_options:
               columns: 6
               rows: 4

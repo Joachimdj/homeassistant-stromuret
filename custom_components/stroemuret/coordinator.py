@@ -17,7 +17,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .api import EnergiDataServiceError, RateLimited, fetch_spot, fetch_tariffs
 from .companies import GridCompany, company_with_id
-from .const import CONF_COMPANY, DOMAIN, SPOT_ONLY_PREFIX, TARIFF_MAXIMUM_AGE, UPDATE_INTERVAL
+from .const import CONF_COMPANY, DOMAIN, SPOT_ONLY_PREFIX, TARIFF_MAXIMUM_AGE, UPDATE_INTERVAL, shown_appliances
 from .prices import DK, PUBLICATION_HOUR, DayPrices, Snapshot, Tariffs, day_name, next_day, spot_days
 
 _LOGGER = logging.getLogger(__name__)
@@ -47,6 +47,8 @@ class SpotStore:
             if today is not None and (tomorrow is not None or not tomorrow_may_exist):
                 return today, tomorrow
             if self._not_before is not None and now < self._not_before:
+                if today is None:
+                    raise RateLimited(self._not_before - now)
                 return today, tomorrow
 
             try:
@@ -85,6 +87,8 @@ class StroemuretCoordinator(DataUpdateCoordinator[Snapshot]):
         self.area: str = self.company.area if self.company else choice.removeprefix(SPOT_ONLY_PREFIX)
         # Nøglen bruges til enhedens og sensorernes unikke id.
         self.key: str = self.company.gln if self.company else f"{SPOT_ONLY_PREFIX}{self.area}"
+        # Planlæggerens apparater med brugerens egne tal (ændres de, sættes integrationen op igen).
+        self.appliances = shown_appliances(entry.options)
         self._session = async_get_clientsession(hass)
         if SPOT_STORE not in hass.data:
             hass.data[SPOT_STORE] = SpotStore(self._session)

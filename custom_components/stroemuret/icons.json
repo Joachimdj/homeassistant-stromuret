@@ -1,7 +1,9 @@
 {
   "entity": {
     "sensor": {
-      "price": { "default": "mdi:flash" },
+      "price": {
+        "default": "mdi:flash"
+      },
       "level": {
         "default": "mdi:gauge",
         "state": {
@@ -10,7 +12,21 @@
           "red": "mdi:arrow-up-circle"
         }
       },
-      "cheapest_hour": { "default": "mdi:clock-check-outline" }
+      "cheapest_hour": {
+        "default": "mdi:clock-check-outline"
+      },
+      "best_start_dishwasher": {
+        "default": "mdi:dishwasher"
+      },
+      "best_start_washer": {
+        "default": "mdi:washing-machine"
+      },
+      "best_start_dryer": {
+        "default": "mdi:tumble-dryer"
+      },
+      "best_start_ev": {
+        "default": "mdi:car-electric"
+      }
     }
   }
 }

@@ -1,4 +1,7 @@
-"""Opsætning: vælg dit netselskab, så tariffer og elafgift regnes med, eller kun spotprisen."""
+"""Opsætning: vælg dit netselskab, så tariffer og elafgift regnes med, eller kun spotprisen.
+
+Under Indstillinger kan apparaterne i planlæggeren rettes til ens egne, som i appen.
+"""
 
 from __future__ import annotations
 
@@ -6,8 +9,14 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.core import callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -15,7 +24,8 @@ from homeassistant.helpers.selector import (
 )
 
 from .companies import GRID_COMPANIES, company_with_id
-from .const import CONF_COMPANY, DOMAIN, SPOT_ONLY_PREFIX
+from .const import CONF_COMPANY, DOMAIN, SPOT_ONLY_PREFIX, appliance_settings
+from .prices import HOUR_RANGE, KWH_RANGE
 
 SPOT_ONLY = {
     "DK1": ("Kun spotpris – Vestdanmark (DK1)", "Spot price only – West Denmark (DK1)"),
@@ -33,6 +43,11 @@ def title_for(choice: str, danish: bool) -> str:
 
 class StroemuretConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> StroemuretOptionsFlow:
+        return StroemuretOptionsFlow()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         danish = (self.hass.config.language or "").startswith("da")
@@ -56,3 +71,27 @@ class StroemuretConfigFlow(ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(step_id="user", data_schema=schema)
+
+
+class StroemuretOptionsFlow(OptionsFlow):
+    """Apparaterne i planlæggeren: om de vises, hvor længe en kørsel tager, og hvad den bruger."""
+
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(data={"appliances": user_input})
+
+        hours = NumberSelector(NumberSelectorConfig(min=HOUR_RANGE[0], max=HOUR_RANGE[1], step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="h"))
+        kwh = NumberSelector(NumberSelectorConfig(min=KWH_RANGE[0], max=KWH_RANGE[1], step=0.1, mode=NumberSelectorMode.BOX, unit_of_measurement="kWh"))
+        fields = {}
+        for appliance, shown in appliance_settings(self.config_entry.options):
+            fields[vol.Required(appliance.id)] = section(
+                vol.Schema(
+                    {
+                        vol.Required("shown", default=shown): BooleanSelector(),
+                        vol.Required("hours", default=appliance.hours): hours,
+                        vol.Required("kwh", default=appliance.kwh): kwh,
+                    }
+                ),
+                {"collapsed": False},
+            )
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))

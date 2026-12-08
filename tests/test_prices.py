@@ -174,5 +174,69 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot.cheapest_ahead(now).hour.hour, 10)
 
 
+class PlannerTests(unittest.TestCase):
+    """Som appens Plan.best: billigste sammenhængende timer med start inden for det næste døgn."""
+
+    WASHER = prices.Appliance("washer", 2, 0.8)
+    EV = prices.Appliance("ev", 4, 40.0)
+
+    def hours(self, values: list[float], start: str = "2026-12-07T23:00:00") -> list:
+        """Timepriser inkl. moms fra kl. 00 dansk tid."""
+        first = utc(start)
+        return [prices.HourPrice(first + timedelta(hours=i), value) for i, value in enumerate(values)]
+
+    def test_cheapest_window_tomorrow_and_the_saving(self):
+        values = [3.0] * 24 + [2.0, 2.0, 2.0, 0.5, 0.7, 2.0] + [2.5] * 18
+        now = utc("2026-12-08T13:30:00")  # kl. 14.30
+        plan = prices.best_plan(self.WASHER, self.hours(values), now)
+        self.assertEqual(plan.start, utc("2026-12-09T02:00:00"))  # kl. 03 i morgen
+        self.assertEqual(plan.end, utc("2026-12-09T04:00:00"))
+        self.assertAlmostEqual(plan.cost, 0.6 * 0.8)
+        self.assertAlmostEqual(plan.cost_now, 3.0 * 0.8)
+        self.assertAlmostEqual(plan.saving, 2.4 * 0.8)
+        self.assertFalse(plan.is_best_now)
+
+    def test_starting_now_is_best_when_prices_only_rise(self):
+        values = [1.0 + i / 10 for i in range(24)]
+        plan = prices.best_plan(self.WASHER, self.hours(values), utc("2026-12-08T05:20:00"))
+        self.assertEqual(plan.start, utc("2026-12-08T05:00:00"))  # den aktuelle time
+        self.assertTrue(plan.is_best_now)
+        self.assertEqual(plan.saving, 0.0)
+
+    def test_a_tiny_saving_is_not_worth_waiting_for(self):
+        values = [1.0, 1.0, 0.99, 0.99] + [2.0] * 20
+        plan = prices.best_plan(self.WASHER, self.hours(values), utc("2026-12-07T23:10:00"))
+        self.assertAlmostEqual(plan.saving, 0.008)
+        self.assertTrue(plan.is_best_now)
+
+    def test_start_must_be_within_24_hours_of_the_current_hour(self):
+        values = [2.0] * 23 + [1.5] + [0.1] * 24
+        now = utc("2026-12-07T23:30:00")  # kl. 00.30
+        plan = prices.best_plan(prices.Appliance("x", 1, 1.0), self.hours(values), now)
+        self.assertEqual(plan.start, utc("2026-12-08T22:00:00"))  # kl. 23, ikke de billigere timer et døgn ude
+
+    def test_not_enough_hours_left_and_gaps_are_skipped(self):
+        today = self.hours([1.0] * 24)
+        self.assertIsNone(prices.best_plan(self.EV, today, utc("2026-12-08T20:30:00")))  # kl. 21.30, 3 timer tilbage
+        # Kl. 10 mangler. Vinduer hen over hullet springes over, selv om de er billigst.
+        values = [1.0] * 24
+        values[9] = values[11] = values[12] = values[13] = 0.1
+        hours = self.hours(values)
+        gap = hours[:10] + hours[11:]
+        plan = prices.best_plan(self.EV, gap, utc("2026-12-07T23:30:00"))
+        self.assertEqual(plan.start, utc("2026-12-08T10:00:00"))  # kl. 11
+        # Har allerede det første vindue et hul, gives der op, som i appen.
+        self.assertIsNone(prices.best_plan(self.EV, gap, utc("2026-12-08T07:30:00")))
+
+    def test_plan_for_uses_both_days_of_the_snapshot(self):
+        today = day_of("2026-12-07T23:00:00", [2.0] * 24)
+        tomorrow = day_of("2026-12-08T23:00:00", [2.0, 0.2, 0.2] + [2.0] * 21)
+        snapshot = prices.Snapshot(today, tomorrow, None)
+        plan = prices.plan_for(snapshot, self.WASHER, utc("2026-12-08T15:00:00"))
+        self.assertEqual(plan.start, utc("2026-12-09T00:00:00"))  # kl. 01 i morgen
+        self.assertTrue(prices.APPLIANCES[1].is_estimate)
+        self.assertFalse(prices.Appliance("washer", 3, 0.8).is_estimate)
+
+
 if __name__ == "__main__":
     unittest.main()

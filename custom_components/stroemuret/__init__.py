@@ -43,8 +43,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: StroemuretConfigEntry) -
         await coordinator.async_refresh()
 
     entry.async_on_unload(async_track_time_change(hass, on_the_hour, minute=0, second=1))
+    # Rettes apparaterne, sættes integrationen op igen, så sensorerne følger med.
+    entry.async_on_unload(entry.add_update_listener(_options_changed))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _options_changed(hass: HomeAssistant, entry: StroemuretConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: StroemuretConfigEntry) -> bool:
