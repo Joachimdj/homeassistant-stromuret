@@ -8,16 +8,33 @@ views:
       - type: grid
         cards:
           - type: custom:stroemuret-dial-card
+      - type: grid
+        cards:
           - type: entities
+            title: Strømuret Radius
             entities:
-              - sensor.stromuret_radius_elpris
-              - sensor.stromuret_radius_prisniveau
-              - sensor.stromuret_radius_billigste_time
+              - entity: sensor.stromuret_radius_elpris
+                name: Elpris
+              - entity: sensor.stromuret_radius_prisniveau
+                name: Prisniveau
+              - entity: sensor.stromuret_radius_billigste_time
+                name: Billigste time
+              - entity: sensor.stromuret_radius_opvask_bedste_start
+                name: "Opvask: bedste start"
+              - entity: sensor.stromuret_radius_vask_bedste_start
+                name: "Vask: bedste start"
+              - entity: sensor.stromuret_radius_torretumbler_bedste_start
+                name: "Tørretumbler: bedste start"
+              - entity: sensor.stromuret_radius_elbil_bedste_start
+                name: "Elbil: bedste start"
+  - title: Kun uret
+    path: compact
+    type: sections
+    sections:
       - type: grid
         cards:
           - type: custom:stroemuret-dial-card
             entity: sensor.stromuret_radius_elpris
-            title: Elpris
             show_cheapest: false
             show_legend: false
             show_planner: false

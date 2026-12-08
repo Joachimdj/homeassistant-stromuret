@@ -4,6 +4,11 @@ Strømuret-appen i Home Assistant: det næste døgn som et 24-timers ur med én 
 time, og hvornår det er billigst at starte opvask, vask, tørretumbler og elbil.
 Søjlens længde er prisen, farven er niveauet (grøn billig, gul middel, rød dyr), og viseren peger på nu.
 
+<p>
+  <img src="docs/kort-lys.png" width="380" alt="Strømuret-kortet i lyst tema: billigste time, uret med dagens priser, farvernes betydning og planlæggeren med opvask, vask, tørretumbler og elbil">
+  <img src="docs/kort-moerk.png" width="380" alt="Det samme kort i mørkt tema, hvor vasken er valgt: dens timer kl. 22–24 er fremhævet på uret, og regnestykket står under listen">
+</p>
+
 Integrationen henter selv priserne fra Energi Data Service og lægger netselskabets tarif, Energinets tariffer,
 elafgift og moms til, præcis som Strømuret-appen (samme beregning, oversat fra appens kode).
 Elselskabets eget tillæg og abonnementer er ikke med.
@@ -20,6 +25,8 @@ installér og genstart Home Assistant.
 Gå derefter til **Indstillinger → Enheder og tjenester → Tilføj integration → Strømuret**, og vælg dit netselskab
 (det står på elregningen). Vælg "Kun spotpris", hvis du kun vil se markedsprisen.
 
+<img src="docs/opsaetning.png" width="440" alt="Opsætningen: vælg dit netselskab">
+
 Kræver Home Assistant 2025.2 eller nyere. Integrationen har ingen afhængigheder ud over Home Assistant selv.
 
 **Dine egne apparater:** tandhjulet ved Strømuret under **Indstillinger → Enheder og tjenester** åbner
@@ -32,6 +39,8 @@ Indtil da regnes med appens skøn:
 | Vask | 2 t | 0,8 kWh |
 | Tørretumbler | 2 t | 2 kWh |
 | Elbil | 4 t | 40 kWh |
+
+<img src="docs/apparater.png" width="360" alt="Indstillingerne: varighed og forbrug for hvert apparat, og om det vises i planlæggeren">
 
 ## Kortet
 
@@ -51,6 +60,8 @@ show_planner: true                        # "Hvornår skal du tænde?"
 Alle dele er slået til, som i appen. Slå dem fra i kortets indstillinger, fx et kort med kun uret
 og et andet med kun planlæggeren.
 
+<img src="docs/kun-uret.png" width="200" alt="Et lille kort med kun uret">
+
 - **Billigste time** er den billigste time på uret, der ikke er gået: i dag, eller i morgen, når priserne er ude.
 - **Hvornår skal du tænde?** viser for hvert apparat den billigste sammenhængende start inden for det næste
   døgn, og hvad du sparer i forhold til at starte nu. Under 5 øre i forskel står der "Billigst nu".
@@ -64,6 +75,8 @@ og et andet med kun planlæggeren.
 ## Sensorer
 
 Navnene følger Home Assistants sprog. På dansk hedder de fx:
+
+<img src="docs/sensorer.png" width="400" alt="Sensorerne i et entities-kort: elpris, prisniveau, billigste time og bedste start for hvert apparat">
 
 | Sensor | Værdi |
 |---|---|
@@ -147,3 +160,7 @@ python3 dev/onboard.py
 Scriptet opretter en testbruger, springer velkomsten over og sætter Strømuret op for Radius. Åbn derefter
 http://127.0.0.1:8124/stroemuret-test (testinstansen logger automatisk ind fra denne maskine). Efter ændringer i
 Python-koden: `docker restart stroemuret-ha`. Efter ændringer i kortet: genindlæs siden.
+
+**Skærmbillederne** i `docs/` tages fra testinstansen med `python3 dev/screenshots.py` (kræver Chrome og Python-pakken
+websockets). Scriptet styrer Chrome uden vindue, i dobbelt opløsning og på dansk. Tag dem om eftermiddagen,
+når morgendagens priser er ude, så viser uret hele det næste døgn.

@@ -18,7 +18,7 @@
  * sensorer, der har `raw_today` og `raw_tomorrow` som Energi Data Service- og Nord Pool-integrationerne.
  */
 
-const CARD_VERSION = "1.1.0";
+const CARD_VERSION = "1.1.1";
 const ZONE = "Europe/Copenhagen";
 const HOUR_MS = 3600 * 1000;
 const LEVELS = ["green", "yellow", "red"];

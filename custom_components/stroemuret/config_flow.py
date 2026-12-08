@@ -51,11 +51,14 @@ class StroemuretConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         danish = (self.hass.config.language or "").startswith("da")
+        errors: dict[str, str] = {}
         if user_input is not None:
-            choice = user_input[CONF_COMPANY]
-            await self.async_set_unique_id(choice)
-            self._abort_if_unique_id_configured()
-            return self.async_create_entry(title=title_for(choice, danish), data={CONF_COMPANY: choice})
+            choice = user_input.get(CONF_COMPANY)
+            if choice:
+                await self.async_set_unique_id(choice)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(title=title_for(choice, danish), data={CONF_COMPANY: choice})
+            errors[CONF_COMPANY] = "no_company"
 
         companies = sorted(GRID_COMPANIES, key=lambda company: company.name.casefold())
         options = [SelectOptionDict(value=company.id, label=company.label(danish)) for company in companies]
@@ -63,14 +66,16 @@ class StroemuretConfigFlow(ConfigFlow, domain=DOMAIN):
             SelectOptionDict(value=f"{SPOT_ONLY_PREFIX}{area}", label=labels[0] if danish else labels[1])
             for area, labels in SPOT_ONLY.items()
         ]
+        # Valgfrit felt uden forvalg: et påkrævet felt får automatisk det første selskab i listen,
+        # og så kunne man komme til at sende "Aal El-Net" af sted uden at have valgt.
         schema = vol.Schema(
             {
-                vol.Required(CONF_COMPANY): SelectSelector(
+                vol.Optional(CONF_COMPANY): SelectSelector(
                     SelectSelectorConfig(options=options, mode=SelectSelectorMode.DROPDOWN, sort=False)
                 )
             }
         )
-        return self.async_show_form(step_id="user", data_schema=schema)
+        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
 
 class StroemuretOptionsFlow(OptionsFlow):
